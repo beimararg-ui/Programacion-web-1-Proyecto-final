@@ -1,0 +1,75 @@
+@model proyecto_programacion_web_1.ViewModels.RegistroViewModel
+@{
+    ViewData["Title"] = "Registro";
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h3 class="fw-bold text-primary mb-1">Crear Cuenta en TarijaEmplea</h3>
+                <p class="text-muted small mb-4">Elige si deseas postular a empleos o publicar vacantes para tu empresa.</p>
+
+                <form asp-action="Registro" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="TipoCuenta" class="form-label fw-semibold"></label>
+                        <select asp-for="TipoCuenta" id="selectTipoCuenta" class="form-select">
+                            <option value="Postulante">Postulante (Busco empleo)</option>
+                            <option value="Reclutador">Empresa / Reclutador (Publico vacantes)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="NombreCompleto" class="form-label fw-semibold"></label>
+                        <input asp-for="NombreCompleto" class="form-control" />
+                        <span asp-validation-for="NombreCompleto" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label fw-semibold"></label>
+                        <input asp-for="Email" class="form-control" />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label fw-semibold"></label>
+                        <input asp-for="Password" class="form-control" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <div id="camposEmpresa" style="display:none;">
+                        <div class="mb-3">
+                            <label asp-for="RazonSocial" class="form-label fw-semibold"></label>
+                            <input asp-for="RazonSocial" class="form-control" />
+                            <span asp-validation-for="RazonSocial" class="text-danger small"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Sector" class="form-label fw-semibold"></label>
+                            <input asp-for="Sector" class="form-control" placeholder="Ej. Comercio, Tecnología, Servicios" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Crear Cuenta</button>
+                </form>
+
+                <div class="text-center mt-3 small">
+                    ¿Ya tienes cuenta? <a asp-action="Login">Inicia sesión</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function toggleEmpresa() {
+            const esEmpresa = $('#selectTipoCuenta').val() === 'Reclutador';
+            $('#camposEmpresa').toggle(esEmpresa);
+        }
+        $('#selectTipoCuenta').on('change', toggleEmpresa);
+        toggleEmpresa();
+    </script>
+}

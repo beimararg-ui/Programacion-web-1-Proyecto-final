@@ -1,0 +1,118 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>@ViewData["Title"] - TarijaEmplea</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
+    <link rel="stylesheet" href="~/proyecto_programacion_web_1.styles.css" asp-append-version="true"/>
+</head>
+<body class="bg-light">
+<header>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">TarijaEmplea</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false" aria-label="Menú">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Home" asp-action="Index">Vacantes</a>
+                    </li>
+                    @if (User.IsInRole("Postulante"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Postulantes" asp-action="MiPerfil">Mi Perfil y CV</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Postulaciones" asp-action="MisPostulaciones">Mis Postulaciones</a>
+                        </li>
+                    }
+                    @if (User.IsInRole("Reclutador"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Ofertas" asp-action="Index">Mis Ofertas</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Empresas" asp-action="MiEmpresa">Mi Empresa</a>
+                        </li>
+                    }
+                    @if (User.IsInRole("Administrador"))
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Ofertas" asp-action="Index">Ofertas</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Empresas" asp-action="Index">Empresas</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Categorias" asp-action="Index">Categorías</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Usuarios" asp-action="Index">Usuarios</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Reportes" asp-action="MetricasExcel">Reporte Excel</a>
+                        </li>
+                    }
+                </ul>
+
+                <div class="d-flex align-items-center gap-2 text-white">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <span class="small me-2">
+                            <strong>@User.Identity.Name</strong>
+                            <span class="badge bg-light text-primary ms-1">@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</span>
+                        </span>
+                        <form asp-controller="Cuenta" asp-action="Logout" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-light">Salir</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a asp-controller="Cuenta" asp-action="Login" class="btn btn-sm btn-outline-light">Iniciar Sesión</a>
+                        <a asp-controller="Cuenta" asp-action="Registro" class="btn btn-sm btn-light text-primary fw-semibold">Registrarse</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </nav>
+</header>
+
+<div class="container pb-4">
+    @if (TempData["Success"] is string msgOk)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @msgOk
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    }
+    @if (TempData["Error"] is string msgErr)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @msgErr
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </div>
+    }
+
+    <main role="main">
+        @RenderBody()
+    </main>
+</div>
+
+<footer class="border-top footer text-muted bg-white py-3">
+    <div class="container text-center small">
+        &copy; 2026 - TarijaEmplea · Programación Web I
+    </div>
+</footer>
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

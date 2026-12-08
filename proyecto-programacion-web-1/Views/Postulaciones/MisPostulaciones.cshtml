@@ -1,0 +1,63 @@
+@model IEnumerable<proyecto_programacion_web_1.Models.Postulacion>
+@{
+    ViewData["Title"] = "Mis Postulaciones";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="mb-0">Mis Postulaciones</h2>
+        <small class="text-muted">Seguimiento en tiempo real de tus procesos de selección</small>
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-outline-primary">Explorar Vacantes</a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Vacante</th>
+                    <th>Empresa</th>
+                    <th>Fecha</th>
+                    <th class="text-center">Afinidad</th>
+                    <th>Estado</th>
+                    <th>Observación del Reclutador</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">Aún no te has postulado a ninguna vacante.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var p in Model)
+                {
+                    var badgeEstado = p.Estado switch
+                    {
+                        "Seleccionado" => "bg-success",
+                        "Entrevista" => "bg-primary",
+                        "En revisión" => "bg-info text-dark",
+                        "Descartado" => "bg-danger",
+                        _ => "bg-secondary"
+                    };
+                    <tr>
+                        <td class="fw-semibold">
+                            <a asp-controller="Ofertas" asp-action="Detalle" asp-route-id="@p.OfertaId" class="text-decoration-none">
+                                @p.Oferta?.Titulo
+                            </a>
+                        </td>
+                        <td>@p.Oferta?.Empresa?.RazonSocial</td>
+                        <td>@p.FechaPostulacion.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="text-center"><span class="badge bg-light text-dark border">@p.PorcentajeAfinidad%</span></td>
+                        <td><span class="badge @badgeEstado">@p.Estado</span></td>
+                        <td class="text-muted small">@(p.NotaReclutador ?? "-")</td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

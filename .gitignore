@@ -1,0 +1,18 @@
+# .NET / Rider / macOS
+bin/
+obj/
+.idea/
+.vs/
+*.user
+*.suo
+.DS_Store
+
+# Carpetas locales temporales
+.local/
+Library/
+
+# Archivos subidos por usuarios en ejecución
+proyecto-programacion-web-1/wwwroot/uploads/
+
+# Configuración local sensible (opcional)
+appsettings.Development.json

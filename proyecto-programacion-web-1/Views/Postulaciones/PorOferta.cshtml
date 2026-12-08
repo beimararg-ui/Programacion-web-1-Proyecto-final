@@ -1,0 +1,132 @@
+@model proyecto_programacion_web_1.Models.Oferta
+@{
+    ViewData["Title"] = "Postulantes por Vacante";
+    var estados = ViewBag.EstadosValidos as string[] ?? Array.Empty<string>();
+    var postulaciones = Model.Postulaciones
+        .OrderByDescending(p => p.PorcentajeAfinidad)
+        .ThenBy(p => p.FechaPostulacion)
+        .ToList();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="mb-0">Postulantes: @Model.Titulo</h2>
+        <small class="text-muted">@Model.Empresa?.RazonSocial · Ordenados por porcentaje de afinidad</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Reportes" asp-action="PostulantesPdf" asp-route-ofertaId="@Model.Id" class="btn btn-danger">Descargar PDF</a>
+        <a asp-controller="Ofertas" asp-action="Index" class="btn btn-outline-secondary">Volver</a>
+    </div>
+</div>
+
+<div id="alertaAjax" class="alert d-none" role="alert"></div>
+
+<form id="tokenForm" class="d-none">@Html.AntiForgeryToken()</form>
+
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Postulante</th>
+                    <th>Perfil y Habilidades</th>
+                    <th class="text-center">Afinidad</th>
+                    <th>CV</th>
+                    <th>Etapa</th>
+                    <th>Observación</th>
+                    <th class="text-end">Guardar</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!postulaciones.Any())
+            {
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">Aún no hay postulantes para esta vacante.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var p in postulaciones)
+                {
+                    var badgeAfinidad = p.PorcentajeAfinidad >= 75 ? "bg-success" : p.PorcentajeAfinidad >= 45 ? "bg-warning text-dark" : "bg-secondary";
+                    <tr data-postulacion-id="@p.Id">
+                        <td>
+                            <div class="fw-semibold">@p.Postulante?.Usuario?.NombreCompleto</div>
+                            <small class="text-muted">@p.Postulante?.Usuario?.Email · @(p.Postulante?.Telefono ?? "-")</small>
+                        </td>
+                        <td>
+                            <div class="small fw-semibold">@p.Postulante?.TituloProfesional (@(p.Postulante?.AniosExperiencia ?? 0) años)</div>
+                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                @if (p.Postulante?.Habilidades != null)
+                                {
+                                    @foreach (var h in p.Postulante.Habilidades)
+                                    {
+                                        <span class="badge bg-light text-dark border">@h.Nombre</span>
+                                    }
+                                }
+                            </div>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge @badgeAfinidad fs-6">@p.PorcentajeAfinidad%</span>
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(p.Postulante?.CvRuta))
+                            {
+                                <a href="@p.Postulante.CvRuta" target="_blank" class="btn btn-sm btn-outline-primary">Ver PDF</a>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">Sin CV</span>
+                            }
+                        </td>
+                        <td>
+                            <select class="form-select form-select-sm select-estado">
+                                @foreach (var est in estados)
+                                {
+                                    <option value="@est" selected="@(p.Estado == est)">@est</option>
+                                }
+                            </select>
+                        </td>
+                        <td>
+                            <input type="text" class="form-control form-control-sm input-nota" value="@p.NotaReclutador" placeholder="Nota opcional..." />
+                        </td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-sm btn-primary btn-guardar-estado">Actualizar</button>
+                        </td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            const token = $('#tokenForm input[name="__RequestVerificationToken"]').val();
+
+            $('.btn-guardar-estado').on('click', function () {
+                const fila = $(this).closest('tr');
+                const postulacionId = fila.data('postulacion-id');
+                const estado = fila.find('.select-estado').val();
+                const notaReclutador = fila.find('.input-nota').val();
+
+                $.post('@Url.Action("ActualizarEstadoAjax", "Postulaciones")', {
+                    __RequestVerificationToken: token,
+                    postulacionId: postulacionId,
+                    estado: estado,
+                    notaReclutador: notaReclutador
+                }).done(function (res) {
+                    const alerta = $('#alertaAjax');
+                    alerta.removeClass('d-none alert-danger').addClass('alert-success')
+                        .text('Estado actualizado a "' + res.estado + '" correctamente.');
+                }).fail(function () {
+                    const alerta = $('#alertaAjax');
+                    alerta.removeClass('d-none alert-success').addClass('alert-danger')
+                        .text('No se pudo actualizar el estado.');
+                });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,85 @@
+@model proyecto_programacion_web_1.Models.Oferta
+@{
+    ViewData["Title"] = Model.Titulo;
+    int? afinidad = ViewBag.AfinidadEstimada as int?;
+    bool yaPostulo = ViewBag.YaPostulo ?? false;
+}
+
+<div class="mb-3">
+    <a asp-controller="Home" asp-action="Index" class="btn btn-sm btn-outline-secondary">&larr; Volver a vacantes</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <span class="badge bg-info text-dark">@Model.Categoria?.Nombre</span>
+                    <span class="badge bg-secondary">@Model.Modalidad</span>
+                </div>
+                <h2 class="fw-bold mb-1">@Model.Titulo</h2>
+                <p class="text-primary fw-semibold mb-3">@Model.Empresa?.RazonSocial · @Model.Ubicacion</p>
+
+                <h6 class="fw-bold">Descripción del Puesto</h6>
+                <p class="text-muted">@Model.Descripcion</p>
+
+                <h6 class="fw-bold mt-4">Habilidades Requeridas</h6>
+                @if (Model.HabilidadesRequeridas.Any())
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var h in Model.HabilidadesRequeridas)
+                        {
+                            <span class="badge bg-light text-dark border px-3 py-2">@h.Nombre (@h.Nivel)</span>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted small">No especificadas.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3">Resumen de la Vacante</h5>
+                <ul class="list-unstyled small mb-4">
+                    <li class="mb-2"><strong>Salario:</strong> Bs. @Model.SalarioMin.ToString("N0") - @Model.SalarioMax.ToString("N0")</li>
+                    <li class="mb-2"><strong>Experiencia mín.:</strong> @Model.ExperienciaMinimaAnios año(s)</li>
+                    <li class="mb-2"><strong>Publicada:</strong> @Model.FechaPublicacion.ToString("dd/MM/yyyy")</li>
+                    <li class="mb-2"><strong>Cierre:</strong> @Model.FechaExpiracion.ToString("dd/MM/yyyy")</li>
+                </ul>
+
+                @if (User.IsInRole("Postulante"))
+                {
+                    if (afinidad.HasValue)
+                    {
+                        <div class="alert alert-info py-2 small">
+                            Tu compatibilidad estimada: <strong>@afinidad%</strong>
+                        </div>
+                    }
+
+                    if (yaPostulo)
+                    {
+                        <div class="alert alert-success text-center mb-0">
+                            Ya te postulaste a esta vacante.
+                        </div>
+                    }
+                    else if (Model.EstaVigente)
+                    {
+                        <form asp-controller="Postulaciones" asp-action="Postular" method="post">
+                            <input type="hidden" name="ofertaId" value="@Model.Id" />
+                            <button type="submit" class="btn btn-primary w-100 fw-semibold">Postular en 1 Clic</button>
+                        </form>
+                    }
+                }
+                else if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a asp-controller="Cuenta" asp-action="Login" class="btn btn-primary w-100">Inicia sesión para postular</a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

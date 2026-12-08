@@ -1,0 +1,94 @@
+@model proyecto_programacion_web_1.ViewModels.OfertaFormViewModel
+@{
+    ViewData["Title"] = "Editar Vacante";
+}
+
+<h2 class="mb-3">Editar Vacante</h2>
+
+<div class="card shadow-sm border-0 col-md-8">
+    <div class="card-body">
+        <form asp-action="Edit" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+            @if (User.IsInRole("Administrador"))
+            {
+                <div class="mb-3">
+                    <label asp-for="EmpresaId" class="form-label"></label>
+                    <select asp-for="EmpresaId" asp-items="ViewBag.Empresas" class="form-select"></select>
+                </div>
+            }
+
+            <div class="row">
+                <div class="col-md-7 mb-3">
+                    <label asp-for="Titulo" class="form-label"></label>
+                    <input asp-for="Titulo" class="form-control" />
+                    <span asp-validation-for="Titulo" class="text-danger small"></span>
+                </div>
+                <div class="col-md-5 mb-3">
+                    <label asp-for="CategoriaId" class="form-label"></label>
+                    <select asp-for="CategoriaId" asp-items="ViewBag.Categorias" class="form-select"></select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Descripcion" class="form-label"></label>
+                <textarea asp-for="Descripcion" class="form-control" rows="4"></textarea>
+                <span asp-validation-for="Descripcion" class="text-danger small"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Modalidad" class="form-label"></label>
+                    <select asp-for="Modalidad" class="form-select">
+                        <option value="Presencial">Presencial</option>
+                        <option value="Híbrido">Híbrido</option>
+                        <option value="Remoto">Remoto</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Ubicacion" class="form-label"></label>
+                    <input asp-for="Ubicacion" class="form-control" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="FechaExpiracion" class="form-label"></label>
+                    <input asp-for="FechaExpiracion" class="form-control" type="date" />
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="SalarioMin" class="form-label"></label>
+                    <input asp-for="SalarioMin" class="form-control" type="number" step="100" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="SalarioMax" class="form-label"></label>
+                    <input asp-for="SalarioMax" class="form-control" type="number" step="100" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="ExperienciaMinimaAnios" class="form-label"></label>
+                    <input asp-for="ExperienciaMinimaAnios" class="form-control" type="number" min="0" />
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="HabilidadesTexto" class="form-label"></label>
+                <input asp-for="HabilidadesTexto" class="form-control" />
+            </div>
+
+            <div class="form-check mb-3">
+                <input asp-for="Activa" class="form-check-input" />
+                <label asp-for="Activa" class="form-check-label"></label>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Actualizar Vacante</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

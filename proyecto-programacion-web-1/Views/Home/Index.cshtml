@@ -1,0 +1,109 @@
+﻿@model proyecto_programacion_web_1.ViewModels.BolsaEmpleoViewModel
+@{
+    ViewData["Title"] = "Bolsa de Trabajo";
+    ViewBag.OfertasPostuladasIds = Model.OfertasPostuladasIds;
+}
+
+<div class="p-4 p-md-5 mb-4 rounded-3 bg-primary text-white shadow-sm">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <h1 class="display-6 fw-bold mb-2">TarijaEmplea</h1>
+            <p class="lead mb-0">Plataforma regional de bolsa de trabajo y gestión inteligente de postulaciones para empresas y talento de Tarija.</p>
+        </div>
+        <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+            <div class="d-inline-flex gap-3 bg-white bg-opacity-10 rounded px-3 py-2">
+                <div>
+                    <div class="fs-4 fw-bold">@Model.TotalOfertasVigentes</div>
+                    <small>Vacantes</small>
+                </div>
+                <div class="vr"></div>
+                <div>
+                    <div class="fs-4 fw-bold">@Model.TotalEmpresas</div>
+                    <small>Empresas</small>
+                </div>
+                <div class="vr"></div>
+                <div>
+                    <div class="fs-4 fw-bold">@Model.TotalPostulaciones</div>
+                    <small>Postulaciones</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!Model.BaseDatosDisponible)
+{
+    <div class="alert alert-warning">
+        <strong>Base de datos pendiente de conexión:</strong> Verifica la cadena de conexión a PostgreSQL en <code>appsettings.json</code> o <code>appsettings.Development.json</code>.
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <form id="formFiltroOfertas" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small text-muted mb-1">Palabra clave o habilidad</label>
+                    <input type="text" id="filtroQ" name="q" class="form-control" placeholder="Ej. .NET, Contabilidad, Ventas..." />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted mb-1">Categoría</label>
+                    <select id="filtroCategoria" name="categoriaId" asp-items="ViewBag.Categorias" class="form-select">
+                        <option value="">Todas las categorías</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">Modalidad</label>
+                    <select id="filtroModalidad" name="modalidad" class="form-select">
+                        <option value="">Todas</option>
+                        <option value="Presencial">Presencial</option>
+                        <option value="Híbrido">Híbrido</option>
+                        <option value="Remoto">Remoto</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small text-muted mb-1">Salario mín. (Bs.)</label>
+                    <input type="number" id="filtroSalario" name="salarioMin" class="form-control" min="0" step="100" placeholder="0" />
+                </div>
+                <div class="col-md-1 d-grid">
+                    <button type="button" id="btnLimpiarFiltros" class="btn btn-outline-secondary">Limpiar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="contenedorOfertas">
+        <partial name="_ListaOfertasPartial" model="Model.Ofertas" />
+    </div>
+}
+
+@section Scripts {
+    <script>
+        $(function () {
+            let timer = null;
+
+            function cargarOfertas() {
+                $.get('@Url.Action("BuscarOfertasAjax", "Home")', {
+                    q: $('#filtroQ').val(),
+                    categoriaId: $('#filtroCategoria').val(),
+                    modalidad: $('#filtroModalidad').val(),
+                    salarioMin: $('#filtroSalario').val()
+                }).done(function (html) {
+                    $('#contenedorOfertas').html(html);
+                });
+            }
+
+            $('#filtroQ, #filtroSalario').on('input', function () {
+                clearTimeout(timer);
+                timer = setTimeout(cargarOfertas, 250);
+            });
+
+            $('#filtroCategoria, #filtroModalidad').on('change', cargarOfertas);
+
+            $('#btnLimpiarFiltros').on('click', function () {
+                $('#formFiltroOfertas')[0].reset();
+                cargarOfertas();
+            });
+        });
+    </script>
+}

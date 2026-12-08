@@ -1,0 +1,57 @@
+@model proyecto_programacion_web_1.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Iniciar Sesión";
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-5 col-lg-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <h3 class="fw-bold text-primary mb-1">TarijaEmplea</h3>
+                    <p class="text-muted small mb-0">Bolsa de Trabajo y Gestión de Postulaciones</p>
+                </div>
+
+                <form asp-action="Login" method="post">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label fw-semibold"></label>
+                        <input asp-for="Email" class="form-control" placeholder="correo@tarijaemplea.bo" autofocus />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label fw-semibold"></label>
+                        <input asp-for="Password" class="form-control" placeholder="••••••••" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="Recordarme" class="form-check-input" />
+                        <label asp-for="Recordarme" class="form-check-label small"></label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">Ingresar</button>
+                </form>
+
+                <div class="text-center mt-3 small">
+                    ¿No tienes cuenta? <a asp-action="Registro">Regístrate aquí</a>
+                </div>
+
+                <hr class="my-3" />
+                <div class="bg-light rounded p-2 small text-muted">
+                    <div class="fw-semibold mb-1">Cuentas de prueba:</div>
+                    <div><strong>Admin:</strong> admin@tarijaemplea.bo / <code>Admin123!</code></div>
+                    <div><strong>Empresa:</strong> empresa@tarijaemplea.bo / <code>Empresa123!</code></div>
+                    <div><strong>Postulante:</strong> postulante@tarijaemplea.bo / <code>Postulante123!</code></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

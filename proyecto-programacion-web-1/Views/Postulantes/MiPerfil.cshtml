@@ -1,0 +1,116 @@
+@model proyecto_programacion_web_1.ViewModels.PerfilPostulanteViewModel
+@{
+    ViewData["Title"] = "Mi Perfil y CV";
+}
+
+<h2 class="mb-3">Mi Perfil Profesional</h2>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Datos y Hoja de Vida (PDF)</h5>
+                <form asp-action="MiPerfil" method="post" enctype="multipart/form-data">
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Nombre Completo</label>
+                        <input value="@Model.NombreCompleto" class="form-control" disabled />
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Ci" class="form-label"></label>
+                            <input asp-for="Ci" class="form-control" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="Telefono" class="form-label"></label>
+                            <input asp-for="Telefono" class="form-control" />
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="AniosExperiencia" class="form-label"></label>
+                            <input asp-for="AniosExperiencia" class="form-control" type="number" min="0" />
+                            <span asp-validation-for="AniosExperiencia" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="TituloProfesional" class="form-label"></label>
+                        <input asp-for="TituloProfesional" class="form-control" />
+                        <span asp-validation-for="TituloProfesional" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ResumenProfesional" class="form-label"></label>
+                        <textarea asp-for="ResumenProfesional" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ArchivoCv" class="form-label"></label>
+                        <input asp-for="ArchivoCv" class="form-control" type="file" accept=".pdf,application/pdf" />
+                        <span asp-validation-for="ArchivoCv" class="text-danger small"></span>
+                        @if (!string.IsNullOrWhiteSpace(Model.CvRutaActual))
+                        {
+                            <div class="mt-2 small">
+                                CV cargado: <a href="@Model.CvRutaActual" target="_blank">Ver PDF actual</a>
+                            </div>
+                        }
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Guardar Perfil</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <h5 class="fw-bold mb-3">Mis Habilidades</h5>
+                <form asp-action="AgregarHabilidad" method="post" class="row g-2 mb-3">
+                    <div class="col-6">
+                        <input type="text" name="nombre" class="form-control" placeholder="Ej. C#, Excel..." required />
+                    </div>
+                    <div class="col-4">
+                        <select name="nivel" class="form-select">
+                            <option value="Básico">Básico</option>
+                            <option value="Intermedio" selected>Intermedio</option>
+                            <option value="Avanzado">Avanzado</option>
+                        </select>
+                    </div>
+                    <div class="col-2 d-grid">
+                        <button type="submit" class="btn btn-success">+</button>
+                    </div>
+                </form>
+
+                @if (!Model.Habilidades.Any())
+                {
+                    <p class="text-muted small mb-0">Agrega tus habilidades para mejorar tu porcentaje de afinidad con las ofertas.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var h in Model.Habilidades)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <span>
+                                    <strong>@h.Nombre</strong>
+                                    <span class="badge bg-light text-dark border ms-1">@h.Nivel</span>
+                                </span>
+                                <form asp-action="EliminarHabilidad" method="post" class="d-inline">
+                                    <input type="hidden" name="habilidadId" value="@h.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">&times;</button>
+                                </form>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
