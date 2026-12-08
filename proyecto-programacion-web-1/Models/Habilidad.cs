@@ -5,7 +5,7 @@ namespace proyecto_programacion_web_1.Models;
 
 /// <summary>
 /// Habilidad técnica o blanda asociada a un postulante o requerida por una oferta laboral.
-/// </summary>
+/// </summaryssssss
 [Table("Habilidades")]
 public class Habilidad
 {
