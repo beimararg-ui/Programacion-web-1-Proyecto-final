@@ -2,8 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using proyecto_programacion_web_1.Data;
+using proyecto_programacion_web_1.Interfaces;
 using proyecto_programacion_web_1.Models;
 using proyecto_programacion_web_1.Services;
 using proyecto_programacion_web_1.ViewModels;
@@ -11,40 +10,44 @@ using proyecto_programacion_web_1.ViewModels;
 namespace proyecto_programacion_web_1.Controllers;
 
 /// <summary>
-/// Gestión de ofertas laborales para empresas reclutadoras/administradores y vista pública de detalle.
+/// Gestión de ofertas laborales para empresas reclutadoras/administradores mediante repositorios.
 /// </summary>
 public class OfertasController : Controller
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IOfertaRepository _ofertaRepository;
+    private readonly ICategoriaRepository _categoriaRepository;
+    private readonly IEmpresaRepository _empresaRepository;
+    private readonly IPostulanteRepository _postulanteRepository;
+    private readonly IPostulacionRepository _postulacionRepository;
 
-    public OfertasController(ApplicationDbContext context)
+    public OfertasController(
+        IOfertaRepository ofertaRepository,
+        ICategoriaRepository categoriaRepository,
+        IEmpresaRepository empresaRepository,
+        IPostulanteRepository postulanteRepository,
+        IPostulacionRepository postulacionRepository)
     {
-        _context = context;
+        _ofertaRepository = ofertaRepository;
+        _categoriaRepository = categoriaRepository;
+        _empresaRepository = empresaRepository;
+        _postulanteRepository = postulanteRepository;
+        _postulacionRepository = postulacionRepository;
     }
 
     [AllowAnonymous]
     public async Task<IActionResult> Detalle(int id)
     {
-        var oferta = await _context.Ofertas
-            .Include(o => o.Empresa)
-            .Include(o => o.Categoria)
-            .Include(o => o.HabilidadesRequeridas)
-            .FirstOrDefaultAsync(o => o.Id == id);
-
+        var oferta = await _ofertaRepository.GetByIdDetalleAsync(id);
         if (oferta is null) return NotFound();
 
         if (User.Identity?.IsAuthenticated == true && User.IsInRole("Postulante") &&
             int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
-            var postulante = await _context.Postulantes
-                .Include(p => p.Habilidades)
-                .FirstOrDefaultAsync(p => p.UsuarioId == userId);
-
+            var postulante = await _postulanteRepository.GetByUsuarioIdConDetallesAsync(userId);
             if (postulante is not null)
             {
                 ViewBag.AfinidadEstimada = AfinidadService.CalcularAfinidad(oferta, postulante);
-                ViewBag.YaPostulo = await _context.Postulaciones
-                    .AnyAsync(p => p.OfertaId == id && p.PostulanteId == postulante.Id);
+                ViewBag.YaPostulo = await _postulacionRepository.ExistePostulacionAsync(id, postulante.Id);
             }
         }
 
@@ -54,19 +57,11 @@ public class OfertasController : Controller
     [Authorize(Roles = "Administrador,Reclutador")]
     public async Task<IActionResult> Index()
     {
-        var query = _context.Ofertas
-            .Include(o => o.Empresa)
-            .Include(o => o.Categoria)
-            .Include(o => o.Postulaciones)
-            .AsQueryable();
+        int? usuarioReclutadorId = User.IsInRole("Reclutador")
+            ? int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!)
+            : null;
 
-        if (User.IsInRole("Reclutador"))
-        {
-            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            query = query.Where(o => o.Empresa != null && o.Empresa.UsuarioId == userId);
-        }
-
-        var ofertas = await query.OrderByDescending(o => o.FechaPublicacion).ToListAsync();
+        var ofertas = await _ofertaRepository.GetParaGestionAsync(usuarioReclutadorId);
         return View(ofertas);
     }
 
@@ -90,7 +85,7 @@ public class OfertasController : Controller
         if (User.IsInRole("Reclutador"))
         {
             var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            var empresa = await _context.Empresas.FirstOrDefaultAsync(e => e.UsuarioId == userId);
+            var empresa = await _empresaRepository.GetByUsuarioIdAsync(userId);
             if (empresa is null)
             {
                 ModelState.AddModelError(string.Empty, "No se encontró el perfil empresarial asociado.");
@@ -135,10 +130,9 @@ public class OfertasController : Controller
             Activa = model.Activa
         };
 
-        _context.Ofertas.Add(oferta);
-        await _context.SaveChangesAsync();
-
-        await SincronizarHabilidadesOfertaAsync(oferta.Id, model.HabilidadesTexto);
+        await _ofertaRepository.AddAsync(oferta);
+        await _ofertaRepository.SaveChangesAsync();
+        await _ofertaRepository.SincronizarHabilidadesAsync(oferta.Id, model.HabilidadesTexto);
 
         TempData["Success"] = "Oferta laboral publicada correctamente.";
         return RedirectToAction(nameof(Index));
@@ -147,11 +141,7 @@ public class OfertasController : Controller
     [Authorize(Roles = "Administrador,Reclutador")]
     public async Task<IActionResult> Edit(int id)
     {
-        var oferta = await _context.Ofertas
-            .Include(o => o.Empresa)
-            .Include(o => o.HabilidadesRequeridas)
-            .FirstOrDefaultAsync(o => o.Id == id);
-
+        var oferta = await _ofertaRepository.GetByIdConEmpresaAsync(id);
         if (oferta is null) return NotFound();
         if (!PuedeGestionarOferta(oferta)) return Forbid();
 
@@ -181,10 +171,7 @@ public class OfertasController : Controller
     {
         if (id != model.Id) return BadRequest();
 
-        var oferta = await _context.Ofertas
-            .Include(o => o.Empresa)
-            .FirstOrDefaultAsync(o => o.Id == id);
-
+        var oferta = await _ofertaRepository.GetByIdConEmpresaAsync(id);
         if (oferta is null) return NotFound();
         if (!PuedeGestionarOferta(oferta)) return Forbid();
 
@@ -215,8 +202,9 @@ public class OfertasController : Controller
         oferta.FechaExpiracion = model.FechaExpiracion;
         oferta.Activa = model.Activa;
 
-        await _context.SaveChangesAsync();
-        await SincronizarHabilidadesOfertaAsync(oferta.Id, model.HabilidadesTexto);
+        _ofertaRepository.Update(oferta);
+        await _ofertaRepository.SaveChangesAsync();
+        await _ofertaRepository.SincronizarHabilidadesAsync(oferta.Id, model.HabilidadesTexto);
 
         TempData["Success"] = "Oferta laboral actualizada.";
         return RedirectToAction(nameof(Index));
@@ -227,12 +215,13 @@ public class OfertasController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleEstado(int id)
     {
-        var oferta = await _context.Ofertas.Include(o => o.Empresa).FirstOrDefaultAsync(o => o.Id == id);
+        var oferta = await _ofertaRepository.GetByIdConEmpresaAsync(id);
         if (oferta is null) return NotFound();
         if (!PuedeGestionarOferta(oferta)) return Forbid();
 
         oferta.Activa = !oferta.Activa;
-        await _context.SaveChangesAsync();
+        _ofertaRepository.Update(oferta);
+        await _ofertaRepository.SaveChangesAsync();
 
         TempData["Success"] = $"Oferta '{oferta.Titulo}' actualizada.";
         return RedirectToAction(nameof(Index));
@@ -245,41 +234,16 @@ public class OfertasController : Controller
         return oferta.Empresa?.UsuarioId == userId;
     }
 
-    private async Task SincronizarHabilidadesOfertaAsync(int ofertaId, string? texto)
-    {
-        var anteriores = await _context.Habilidades.Where(h => h.OfertaId == ofertaId).ToListAsync();
-        _context.Habilidades.RemoveRange(anteriores);
-
-        if (!string.IsNullOrWhiteSpace(texto))
-        {
-            var nombres = texto.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Take(15);
-
-            foreach (var nombre in nombres)
-            {
-                _context.Habilidades.Add(new Habilidad
-                {
-                    OfertaId = ofertaId,
-                    Nombre = nombre,
-                    Nivel = "Intermedio"
-                });
-            }
-        }
-
-        await _context.SaveChangesAsync();
-    }
-
     private async Task CargarCombosAsync(int? categoriaId = null, int? empresaId = null)
     {
         ViewBag.Categorias = new SelectList(
-            await _context.Categorias.Where(c => c.Activo).OrderBy(c => c.Nombre).ToListAsync(),
+            await _categoriaRepository.GetActivasOrdenadasAsync(),
             "Id", "Nombre", categoriaId);
 
         if (User.IsInRole("Administrador"))
         {
             ViewBag.Empresas = new SelectList(
-                await _context.Empresas.Where(e => e.Activo).OrderBy(e => e.RazonSocial).ToListAsync(),
+                await _empresaRepository.GetActivasOrdenadasAsync(),
                 "Id", "RazonSocial", empresaId);
         }
     }

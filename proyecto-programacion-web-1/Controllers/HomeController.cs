@@ -2,8 +2,7 @@ using System.Diagnostics;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
-using proyecto_programacion_web_1.Data;
+using proyecto_programacion_web_1.Interfaces;
 using proyecto_programacion_web_1.Models;
 using proyecto_programacion_web_1.ViewModels;
 
@@ -14,11 +13,21 @@ namespace proyecto_programacion_web_1.Controllers;
 /// </summary>
 public class HomeController : Controller
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IOfertaRepository _ofertaRepository;
+    private readonly ICategoriaRepository _categoriaRepository;
+    private readonly IEmpresaRepository _empresaRepository;
+    private readonly IPostulacionRepository _postulacionRepository;
 
-    public HomeController(ApplicationDbContext context)
+    public HomeController(
+        IOfertaRepository ofertaRepository,
+        ICategoriaRepository categoriaRepository,
+        IEmpresaRepository empresaRepository,
+        IPostulacionRepository postulacionRepository)
     {
-        _context = context;
+        _ofertaRepository = ofertaRepository;
+        _categoriaRepository = categoriaRepository;
+        _empresaRepository = empresaRepository;
+        _postulacionRepository = postulacionRepository;
     }
 
     public async Task<IActionResult> Index()
@@ -27,35 +36,18 @@ public class HomeController : Controller
 
         try
         {
-            var hoy = DateOnly.FromDateTime(DateTime.Today);
+            var categorias = await _categoriaRepository.GetActivasOrdenadasAsync();
+            ViewBag.Categorias = new SelectList(categorias, "Id", "Nombre");
 
-            ViewBag.Categorias = new SelectList(
-                await _context.Categorias.Where(c => c.Activo).OrderBy(c => c.Nombre).ToListAsync(),
-                "Id", "Nombre");
-
-            vm.Ofertas = await _context.Ofertas
-                .Include(o => o.Empresa)
-                .Include(o => o.Categoria)
-                .Include(o => o.HabilidadesRequeridas)
-                .Where(o => o.Activa && o.FechaExpiracion >= hoy && o.Empresa != null && o.Empresa.Activo)
-                .OrderByDescending(o => o.FechaPublicacion)
-                .ToListAsync();
-
+            vm.Ofertas = (await _ofertaRepository.BuscarVigentesAsync()).ToList();
             vm.TotalOfertasVigentes = vm.Ofertas.Count;
-            vm.TotalEmpresas = await _context.Empresas.CountAsync(e => e.Activo);
-            vm.TotalPostulaciones = await _context.Postulaciones.CountAsync();
+            vm.TotalEmpresas = await _empresaRepository.CountActivasAsync();
+            vm.TotalPostulaciones = await _postulacionRepository.CountTotalAsync();
 
-            if (User.Identity?.IsAuthenticated == true && User.IsInRole("Postulante"))
+            if (User.Identity?.IsAuthenticated == true && User.IsInRole("Postulante") &&
+                int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             {
-                var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                if (int.TryParse(userIdStr, out var userId))
-                {
-                    var ids = await _context.Postulaciones
-                        .Where(p => p.Postulante != null && p.Postulante.UsuarioId == userId)
-                        .Select(p => p.OfertaId)
-                        .ToListAsync();
-                    vm.OfertasPostuladasIds = ids.ToHashSet();
-                }
+                vm.OfertasPostuladasIds = await _postulacionRepository.GetOfertasPostuladasIdsPorUsuarioAsync(userId);
             }
         }
         catch
@@ -73,49 +65,13 @@ public class HomeController : Controller
     [HttpGet]
     public async Task<IActionResult> BuscarOfertasAjax(string? q, int? categoriaId, string? modalidad, decimal? salarioMin)
     {
-        var hoy = DateOnly.FromDateTime(DateTime.Today);
-        var query = _context.Ofertas
-            .Include(o => o.Empresa)
-            .Include(o => o.Categoria)
-            .Include(o => o.HabilidadesRequeridas)
-            .Where(o => o.Activa && o.FechaExpiracion >= hoy && o.Empresa != null && o.Empresa.Activo);
-
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            var term = q.Trim().ToLower();
-            query = query.Where(o =>
-                o.Titulo.ToLower().Contains(term) ||
-                o.Descripcion.ToLower().Contains(term) ||
-                o.Empresa!.RazonSocial.ToLower().Contains(term) ||
-                o.HabilidadesRequeridas.Any(h => h.Nombre.ToLower().Contains(term)));
-        }
-
-        if (categoriaId.HasValue)
-        {
-            query = query.Where(o => o.CategoriaId == categoriaId.Value);
-        }
-
-        if (!string.IsNullOrWhiteSpace(modalidad))
-        {
-            query = query.Where(o => o.Modalidad == modalidad);
-        }
-
-        if (salarioMin.HasValue && salarioMin.Value > 0)
-        {
-            query = query.Where(o => o.SalarioMax >= salarioMin.Value);
-        }
-
-        var ofertas = await query.OrderByDescending(o => o.FechaPublicacion).ToListAsync();
+        var ofertas = await _ofertaRepository.BuscarVigentesAsync(q, categoriaId, modalidad, salarioMin);
 
         var postuladas = new HashSet<int>();
         if (User.Identity?.IsAuthenticated == true && User.IsInRole("Postulante") &&
             int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
-            var ids = await _context.Postulaciones
-                .Where(p => p.Postulante != null && p.Postulante.UsuarioId == userId)
-                .Select(p => p.OfertaId)
-                .ToListAsync();
-            postuladas = ids.ToHashSet();
+            postuladas = await _postulacionRepository.GetOfertasPostuladasIdsPorUsuarioAsync(userId);
         }
 
         ViewBag.OfertasPostuladasIds = postuladas;

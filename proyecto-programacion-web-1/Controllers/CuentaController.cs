@@ -4,8 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using proyecto_programacion_web_1.Data;
+using proyecto_programacion_web_1.Interfaces;
 using proyecto_programacion_web_1.Models;
 using proyecto_programacion_web_1.ViewModels;
 
@@ -16,11 +15,18 @@ namespace proyecto_programacion_web_1.Controllers;
 /// </summary>
 public class CuentaController : Controller
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IUsuarioRepository _usuarioRepository;
+    private readonly IEmpresaRepository _empresaRepository;
+    private readonly IPostulanteRepository _postulanteRepository;
 
-    public CuentaController(ApplicationDbContext context)
+    public CuentaController(
+        IUsuarioRepository usuarioRepository,
+        IEmpresaRepository empresaRepository,
+        IPostulanteRepository postulanteRepository)
     {
-        _context = context;
+        _usuarioRepository = usuarioRepository;
+        _empresaRepository = empresaRepository;
+        _postulanteRepository = postulanteRepository;
     }
 
     [AllowAnonymous]
@@ -49,9 +55,7 @@ public class CuentaController : Controller
         Usuario? usuario;
         try
         {
-            usuario = await _context.Usuarios
-                .Include(u => u.Rol)
-                .FirstOrDefaultAsync(u => u.Email.ToLower() == emailNormalizado);
+            usuario = await _usuarioRepository.GetByEmailConRolAsync(emailNormalizado);
         }
         catch (Exception)
         {
@@ -117,13 +121,13 @@ public class CuentaController : Controller
         }
 
         var emailNormalizado = model.Email.Trim().ToLowerInvariant();
-        if (await _context.Usuarios.AnyAsync(u => u.Email.ToLower() == emailNormalizado))
+        if (await _usuarioRepository.ExisteEmailAsync(emailNormalizado))
         {
             ModelState.AddModelError(nameof(model.Email), "Ya existe una cuenta registrada con ese correo.");
             return View(model);
         }
 
-        var rol = await _context.Roles.FirstOrDefaultAsync(r => r.Nombre == model.TipoCuenta);
+        var rol = await _usuarioRepository.GetRolPorNombreAsync(model.TipoCuenta);
         if (rol is null)
         {
             ModelState.AddModelError(string.Empty, "Los roles del sistema aún no están inicializados.");
@@ -141,12 +145,12 @@ public class CuentaController : Controller
         };
         usuario.PasswordHash = hasher.HashPassword(usuario, model.Password);
 
-        _context.Usuarios.Add(usuario);
-        await _context.SaveChangesAsync();
+        await _usuarioRepository.AddAsync(usuario);
+        await _usuarioRepository.SaveChangesAsync();
 
         if (model.TipoCuenta == "Reclutador")
         {
-            _context.Empresas.Add(new Empresa
+            await _empresaRepository.AddAsync(new Empresa
             {
                 UsuarioId = usuario.Id,
                 RazonSocial = model.RazonSocial!.Trim(),
@@ -154,19 +158,20 @@ public class CuentaController : Controller
                 Verificada = true,
                 Activo = true
             });
+            await _empresaRepository.SaveChangesAsync();
         }
         else
         {
-            _context.Postulantes.Add(new Postulante
+            await _postulanteRepository.AddAsync(new Postulante
             {
                 UsuarioId = usuario.Id,
                 TituloProfesional = "Postulante TarijaEmplea",
                 AniosExperiencia = 0,
                 Activo = true
             });
+            await _postulanteRepository.SaveChangesAsync();
         }
 
-        await _context.SaveChangesAsync();
         await IniciarSesionCookieAsync(usuario, rol.Nombre, isPersistent: false);
 
         TempData["Success"] = "¡Cuenta creada! Bienvenido a TarijaEmplea.";

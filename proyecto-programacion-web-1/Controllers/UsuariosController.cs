@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using proyecto_programacion_web_1.Data;
+using proyecto_programacion_web_1.Interfaces;
 
 namespace proyecto_programacion_web_1.Controllers;
 
@@ -11,21 +10,16 @@ namespace proyecto_programacion_web_1.Controllers;
 [Authorize(Roles = "Administrador")]
 public class UsuariosController : Controller
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IUsuarioRepository _usuarioRepository;
 
-    public UsuariosController(ApplicationDbContext context)
+    public UsuariosController(IUsuarioRepository usuarioRepository)
     {
-        _context = context;
+        _usuarioRepository = usuarioRepository;
     }
 
     public async Task<IActionResult> Index()
     {
-        var usuarios = await _context.Usuarios
-            .Include(u => u.Rol)
-            .OrderBy(u => u.Rol!.Nombre)
-            .ThenBy(u => u.NombreCompleto)
-            .ToListAsync();
-
+        var usuarios = await _usuarioRepository.GetAllConRolAsync();
         return View(usuarios);
     }
 
@@ -33,11 +27,12 @@ public class UsuariosController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleEstado(int id)
     {
-        var usuario = await _context.Usuarios.FindAsync(id);
+        var usuario = await _usuarioRepository.GetByIdAsync(id);
         if (usuario is null) return NotFound();
 
         usuario.Activo = !usuario.Activo;
-        await _context.SaveChangesAsync();
+        _usuarioRepository.Update(usuario);
+        await _usuarioRepository.SaveChangesAsync();
 
         TempData["Success"] = $"Estado de {usuario.NombreCompleto} actualizado.";
         return RedirectToAction(nameof(Index));

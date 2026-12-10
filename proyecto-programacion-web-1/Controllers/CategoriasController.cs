@@ -1,30 +1,24 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using proyecto_programacion_web_1.Data;
+using proyecto_programacion_web_1.Interfaces;
 using proyecto_programacion_web_1.Models;
 
 namespace proyecto_programacion_web_1.Controllers;
 
-/// <summary>
-/// CRUD de categorías profesionales gestionado por el Administrador.
-/// </summary>
+
 [Authorize(Roles = "Administrador")]
 public class CategoriasController : Controller
 {
-    private readonly ApplicationDbContext _context;
+    private readonly ICategoriaRepository _categoriaRepository;
 
-    public CategoriasController(ApplicationDbContext context)
+    public CategoriasController(ICategoriaRepository categoriaRepository)
     {
-        _context = context;
+        _categoriaRepository = categoriaRepository;
     }
 
     public async Task<IActionResult> Index()
     {
-        var lista = await _context.Categorias
-            .Include(c => c.Ofertas)
-            .OrderBy(c => c.Nombre)
-            .ToListAsync();
+        var lista = await _categoriaRepository.GetAllConOfertasAsync();
         return View(lista);
     }
 
@@ -35,7 +29,7 @@ public class CategoriasController : Controller
     public async Task<IActionResult> Create(Categoria categoria)
     {
         var nombre = categoria.Nombre.Trim();
-        if (await _context.Categorias.AnyAsync(c => c.Nombre.ToLower() == nombre.ToLower()))
+        if (await _categoriaRepository.ExisteNombreAsync(nombre))
         {
             ModelState.AddModelError(nameof(categoria.Nombre), "Ya existe una categoría con ese nombre.");
         }
@@ -43,8 +37,8 @@ public class CategoriasController : Controller
         if (!ModelState.IsValid) return View(categoria);
 
         categoria.Nombre = nombre;
-        _context.Categorias.Add(categoria);
-        await _context.SaveChangesAsync();
+        await _categoriaRepository.AddAsync(categoria);
+        await _categoriaRepository.SaveChangesAsync();
 
         TempData["Success"] = "Categoría creada correctamente.";
         return RedirectToAction(nameof(Index));
@@ -52,7 +46,7 @@ public class CategoriasController : Controller
 
     public async Task<IActionResult> Edit(int id)
     {
-        var categoria = await _context.Categorias.FindAsync(id);
+        var categoria = await _categoriaRepository.GetByIdAsync(id);
         if (categoria is null) return NotFound();
         return View(categoria);
     }
@@ -64,7 +58,7 @@ public class CategoriasController : Controller
         if (id != categoria.Id) return BadRequest();
 
         var nombre = categoria.Nombre.Trim();
-        if (await _context.Categorias.AnyAsync(c => c.Id != id && c.Nombre.ToLower() == nombre.ToLower()))
+        if (await _categoriaRepository.ExisteNombreAsync(nombre, id))
         {
             ModelState.AddModelError(nameof(categoria.Nombre), "Ya existe otra categoría con ese nombre.");
         }
@@ -72,8 +66,8 @@ public class CategoriasController : Controller
         if (!ModelState.IsValid) return View(categoria);
 
         categoria.Nombre = nombre;
-        _context.Update(categoria);
-        await _context.SaveChangesAsync();
+        _categoriaRepository.Update(categoria);
+        await _categoriaRepository.SaveChangesAsync();
 
         TempData["Success"] = "Categoría actualizada correctamente.";
         return RedirectToAction(nameof(Index));
@@ -83,11 +77,12 @@ public class CategoriasController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleEstado(int id)
     {
-        var categoria = await _context.Categorias.FindAsync(id);
+        var categoria = await _categoriaRepository.GetByIdAsync(id);
         if (categoria is null) return NotFound();
 
         categoria.Activo = !categoria.Activo;
-        await _context.SaveChangesAsync();
+        _categoriaRepository.Update(categoria);
+        await _categoriaRepository.SaveChangesAsync();
 
         TempData["Success"] = $"Estado de '{categoria.Nombre}' actualizado.";
         return RedirectToAction(nameof(Index));

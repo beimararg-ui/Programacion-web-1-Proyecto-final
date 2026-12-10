@@ -1,25 +1,24 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using proyecto_programacion_web_1.Data;
+using proyecto_programacion_web_1.Interfaces;
 using proyecto_programacion_web_1.Models;
 using proyecto_programacion_web_1.ViewModels;
 
 namespace proyecto_programacion_web_1.Controllers;
 
 /// <summary>
-/// Gestión de perfil profesional, hoja de vida en PDF y habilidades del postulante.
+/// Gestión de perfil profesional, hoja de vida en PDF y habilidades mediante IPostulanteRepository.
 /// </summary>
 [Authorize(Roles = "Postulante")]
 public class PostulantesController : Controller
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IPostulanteRepository _postulanteRepository;
     private readonly IWebHostEnvironment _env;
 
-    public PostulantesController(ApplicationDbContext context, IWebHostEnvironment env)
+    public PostulantesController(IPostulanteRepository postulanteRepository, IWebHostEnvironment env)
     {
-        _context = context;
+        _postulanteRepository = postulanteRepository;
         _env = env;
     }
 
@@ -91,7 +90,9 @@ public class PostulantesController : Controller
             postulante.CvRuta = $"/uploads/cvs/{nombreArchivo}";
         }
 
-        await _context.SaveChangesAsync();
+        _postulanteRepository.Update(postulante);
+        await _postulanteRepository.SaveChangesAsync();
+
         TempData["Success"] = "Tu perfil profesional y hoja de vida se actualizaron correctamente.";
         return RedirectToAction(nameof(MiPerfil));
     }
@@ -113,13 +114,7 @@ public class PostulantesController : Controller
         var yaExiste = postulante.Habilidades.Any(h => h.Nombre.Equals(limpio, StringComparison.OrdinalIgnoreCase));
         if (!yaExiste)
         {
-            _context.Habilidades.Add(new Habilidad
-            {
-                PostulanteId = postulante.Id,
-                Nombre = limpio,
-                Nivel = string.IsNullOrWhiteSpace(nivel) ? "Intermedio" : nivel
-            });
-            await _context.SaveChangesAsync();
+            await _postulanteRepository.AgregarHabilidadAsync(postulante.Id, limpio, nivel);
             TempData["Success"] = $"Habilidad '{limpio}' agregada.";
         }
 
@@ -133,13 +128,8 @@ public class PostulantesController : Controller
         var postulante = await ObtenerPostulanteActualAsync();
         if (postulante is null) return NotFound();
 
-        var hab = await _context.Habilidades
-            .FirstOrDefaultAsync(h => h.Id == habilidadId && h.PostulanteId == postulante.Id);
-
-        if (hab is not null)
+        if (await _postulanteRepository.EliminarHabilidadAsync(postulante.Id, habilidadId))
         {
-            _context.Habilidades.Remove(hab);
-            await _context.SaveChangesAsync();
             TempData["Success"] = "Habilidad eliminada.";
         }
 
@@ -149,9 +139,6 @@ public class PostulantesController : Controller
     private async Task<Postulante?> ObtenerPostulanteActualAsync()
     {
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        return await _context.Postulantes
-            .Include(p => p.Usuario)
-            .Include(p => p.Habilidades)
-            .FirstOrDefaultAsync(p => p.UsuarioId == userId);
+        return await _postulanteRepository.GetByUsuarioIdConDetallesAsync(userId);
     }
 }

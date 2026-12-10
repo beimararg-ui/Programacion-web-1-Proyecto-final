@@ -2,36 +2,29 @@ using System.Security.Claims;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
-using proyecto_programacion_web_1.Data;
+using proyecto_programacion_web_1.Interfaces;
 
 namespace proyecto_programacion_web_1.Controllers;
 
 /// <summary>
-/// Generación de reportes dinámicos en formato PDF (postulantes por vacante) y Excel (métricas).
+/// Generación de reportes dinámicos en formato PDF y Excel desacoplada mediante IOfertaRepository.
 /// </summary>
 [Authorize(Roles = "Administrador,Reclutador")]
 public class ReportesController : Controller
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IOfertaRepository _ofertaRepository;
 
-    public ReportesController(ApplicationDbContext context)
+    public ReportesController(IOfertaRepository ofertaRepository)
     {
-        _context = context;
+        _ofertaRepository = ofertaRepository;
     }
 
     public async Task<IActionResult> PostulantesPdf(int ofertaId)
     {
-        var oferta = await _context.Ofertas
-            .Include(o => o.Empresa)
-            .Include(o => o.Categoria)
-            .Include(o => o.Postulaciones)
-                .ThenInclude(p => p.Postulante)!.ThenInclude(c => c!.Usuario)
-            .FirstOrDefaultAsync(o => o.Id == ofertaId);
-
+        var oferta = await _ofertaRepository.GetConPostulantesAsync(ofertaId);
         if (oferta is null) return NotFound();
 
         if (User.IsInRole("Reclutador"))
@@ -121,20 +114,11 @@ public class ReportesController : Controller
 
     public async Task<IActionResult> MetricasExcel()
     {
-        var query = _context.Ofertas
-            .Include(o => o.Empresa)
-            .Include(o => o.Categoria)
-            .Include(o => o.Postulaciones)
-                .ThenInclude(p => p.Postulante)!.ThenInclude(c => c!.Usuario)
-            .AsQueryable();
+        int? usuarioReclutadorId = User.IsInRole("Reclutador")
+            ? int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!)
+            : null;
 
-        if (User.IsInRole("Reclutador"))
-        {
-            var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-            query = query.Where(o => o.Empresa != null && o.Empresa.UsuarioId == userId);
-        }
-
-        var ofertas = await query.OrderByDescending(o => o.FechaPublicacion).ToListAsync();
+        var ofertas = (await _ofertaRepository.GetParaReportesAsync(usuarioReclutadorId)).ToList();
 
         using var workbook = new XLWorkbook();
 

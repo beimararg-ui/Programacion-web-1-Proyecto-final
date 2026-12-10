@@ -1,33 +1,28 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using proyecto_programacion_web_1.Data;
+using proyecto_programacion_web_1.Interfaces;
 using proyecto_programacion_web_1.Models;
 
 namespace proyecto_programacion_web_1.Controllers;
 
 /// <summary>
-/// Gestión y auditoría de empresas reclutadoras.
+/// Gestión y auditoría de empresas reclutadoras desacoplada mediante IEmpresaRepository.
 /// </summary>
 [Authorize]
 public class EmpresasController : Controller
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IEmpresaRepository _empresaRepository;
 
-    public EmpresasController(ApplicationDbContext context)
+    public EmpresasController(IEmpresaRepository empresaRepository)
     {
-        _context = context;
+        _empresaRepository = empresaRepository;
     }
 
     [Authorize(Roles = "Administrador")]
     public async Task<IActionResult> Index()
     {
-        var empresas = await _context.Empresas
-            .Include(e => e.Usuario)
-            .Include(e => e.Ofertas)
-            .OrderBy(e => e.RazonSocial)
-            .ToListAsync();
+        var empresas = await _empresaRepository.GetAllConDetallesAsync();
         return View(empresas);
     }
 
@@ -36,11 +31,13 @@ public class EmpresasController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleEstado(int id)
     {
-        var empresa = await _context.Empresas.FindAsync(id);
+        var empresa = await _empresaRepository.GetByIdAsync(id);
         if (empresa is null) return NotFound();
 
         empresa.Activo = !empresa.Activo;
-        await _context.SaveChangesAsync();
+        _empresaRepository.Update(empresa);
+        await _empresaRepository.SaveChangesAsync();
+
         TempData["Success"] = $"Estado de '{empresa.RazonSocial}' actualizado.";
         return RedirectToAction(nameof(Index));
     }
@@ -50,11 +47,13 @@ public class EmpresasController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ToggleVerificada(int id)
     {
-        var empresa = await _context.Empresas.FindAsync(id);
+        var empresa = await _empresaRepository.GetByIdAsync(id);
         if (empresa is null) return NotFound();
 
         empresa.Verificada = !empresa.Verificada;
-        await _context.SaveChangesAsync();
+        _empresaRepository.Update(empresa);
+        await _empresaRepository.SaveChangesAsync();
+
         TempData["Success"] = $"Verificación de '{empresa.RazonSocial}' actualizada.";
         return RedirectToAction(nameof(Index));
     }
@@ -64,7 +63,7 @@ public class EmpresasController : Controller
     public async Task<IActionResult> MiEmpresa()
     {
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var empresa = await _context.Empresas.FirstOrDefaultAsync(e => e.UsuarioId == userId);
+        var empresa = await _empresaRepository.GetByUsuarioIdAsync(userId);
         if (empresa is null) return NotFound();
         return View(empresa);
     }
@@ -75,7 +74,7 @@ public class EmpresasController : Controller
     public async Task<IActionResult> MiEmpresa(Empresa model)
     {
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var empresa = await _context.Empresas.FirstOrDefaultAsync(e => e.UsuarioId == userId);
+        var empresa = await _empresaRepository.GetByUsuarioIdAsync(userId);
         if (empresa is null) return NotFound();
 
         ModelState.Remove(nameof(Empresa.UsuarioId));
@@ -88,7 +87,9 @@ public class EmpresasController : Controller
         empresa.Direccion = model.Direccion?.Trim();
         empresa.Descripcion = model.Descripcion?.Trim();
 
-        await _context.SaveChangesAsync();
+        _empresaRepository.Update(empresa);
+        await _empresaRepository.SaveChangesAsync();
+
         TempData["Success"] = "Perfil empresarial actualizado correctamente.";
         return RedirectToAction(nameof(MiEmpresa));
     }
