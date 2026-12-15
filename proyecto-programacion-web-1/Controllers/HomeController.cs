@@ -30,6 +30,7 @@ public class HomeController : Controller
         _postulacionRepository = postulacionRepository;
     }
 
+    [HttpGet]
     public async Task<IActionResult> Index()
     {
         var vm = new BolsaEmpleoViewModel();

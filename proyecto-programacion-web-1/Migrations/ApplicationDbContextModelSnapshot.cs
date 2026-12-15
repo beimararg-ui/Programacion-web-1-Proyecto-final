@@ -48,6 +48,43 @@ namespace proyecto_programacion_web_1.Migrations
                         .IsUnique();
 
                     b.ToTable("Categorias");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Activo = true,
+                            Descripcion = "Desarrollo de software, soporte técnico, redes y análisis de datos.",
+                            Nombre = "Tecnología y Sistemas"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Activo = true,
+                            Descripcion = "Contabilidad, administración de empresas, caja y auditoría.",
+                            Nombre = "Administración y Finanzas"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Activo = true,
+                            Descripcion = "Atención al cliente, ejecutivos comerciales y marketing digital.",
+                            Nombre = "Ventas y Marketing"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Activo = true,
+                            Descripcion = "Almacenes, distribución, compras e inventario.",
+                            Nombre = "Logística y Operaciones"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Activo = true,
+                            Descripcion = "Hotelería, restaurantes, vitivinicultura y atención turística regional.",
+                            Nombre = "Gastronomía y Turismo"
+                        });
                 });
 
             modelBuilder.Entity("proyecto_programacion_web_1.Models.Empresa", b =>
@@ -305,6 +342,26 @@ namespace proyecto_programacion_web_1.Migrations
                         .IsUnique();
 
                     b.ToTable("Roles");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Descripcion = "Audita empresas, categorías, usuarios y métricas globales.",
+                            Nombre = "Administrador"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Descripcion = "Publica vacantes laborales, gestiona postulantes y exporta reportes.",
+                            Nombre = "Reclutador"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Descripcion = "Administra su perfil, hoja de vida en PDF y postulaciones.",
+                            Nombre = "Postulante"
+                        });
                 });
 
             modelBuilder.Entity("proyecto_programacion_web_1.Models.Usuario", b =>

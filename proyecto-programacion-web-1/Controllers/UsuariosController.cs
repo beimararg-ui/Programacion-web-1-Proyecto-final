@@ -17,6 +17,7 @@ public class UsuariosController : Controller
         _usuarioRepository = usuarioRepository;
     }
 
+    [HttpGet]
     public async Task<IActionResult> Index()
     {
         var usuarios = await _usuarioRepository.GetAllConRolAsync();

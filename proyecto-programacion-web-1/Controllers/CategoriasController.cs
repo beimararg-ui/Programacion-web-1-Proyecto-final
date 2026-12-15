@@ -16,12 +16,14 @@ public class CategoriasController : Controller
         _categoriaRepository = categoriaRepository;
     }
 
+    [HttpGet]
     public async Task<IActionResult> Index()
     {
         var lista = await _categoriaRepository.GetAllConOfertasAsync();
         return View(lista);
     }
 
+    [HttpGet]
     public IActionResult Create() => View(new Categoria { Activo = true });
 
     [HttpPost]
@@ -44,6 +46,7 @@ public class CategoriasController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
         var categoria = await _categoriaRepository.GetByIdAsync(id);

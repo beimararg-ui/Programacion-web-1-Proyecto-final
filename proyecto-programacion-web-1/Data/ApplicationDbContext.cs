@@ -112,5 +112,20 @@ public class ApplicationDbContext : DbContext
                 property.SetScale(2);
             }
         }
+
+        // Data Seeding con Fluent API (HasData) para catálogos base
+        modelBuilder.Entity<Rol>().HasData(
+            new Rol { Id = 1, Nombre = "Administrador", Descripcion = "Audita empresas, categorías, usuarios y métricas globales." },
+            new Rol { Id = 2, Nombre = "Reclutador", Descripcion = "Publica vacantes laborales, gestiona postulantes y exporta reportes." },
+            new Rol { Id = 3, Nombre = "Postulante", Descripcion = "Administra su perfil, hoja de vida en PDF y postulaciones." }
+        );
+
+        modelBuilder.Entity<Categoria>().HasData(
+            new Categoria { Id = 1, Nombre = "Tecnología y Sistemas", Descripcion = "Desarrollo de software, soporte técnico, redes y análisis de datos.", Activo = true },
+            new Categoria { Id = 2, Nombre = "Administración y Finanzas", Descripcion = "Contabilidad, administración de empresas, caja y auditoría.", Activo = true },
+            new Categoria { Id = 3, Nombre = "Ventas y Marketing", Descripcion = "Atención al cliente, ejecutivos comerciales y marketing digital.", Activo = true },
+            new Categoria { Id = 4, Nombre = "Logística y Operaciones", Descripcion = "Almacenes, distribución, compras e inventario.", Activo = true },
+            new Categoria { Id = 5, Nombre = "Gastronomía y Turismo", Descripcion = "Hotelería, restaurantes, vitivinicultura y atención turística regional.", Activo = true }
+        );
     }
 }

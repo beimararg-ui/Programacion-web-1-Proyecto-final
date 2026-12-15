@@ -41,6 +41,9 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Empresas" asp-action="MiEmpresa">Mi Empresa</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Reportes" asp-action="EstadisticasLinq">Estadísticas LINQ</a>
+                        </li>
                     }
                     @if (User.IsInRole("Administrador"))
                     {
@@ -55,6 +58,9 @@
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Usuarios" asp-action="Index">Usuarios</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Reportes" asp-action="EstadisticasLinq">Estadísticas LINQ</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Reportes" asp-action="MetricasExcel">Reporte Excel</a>

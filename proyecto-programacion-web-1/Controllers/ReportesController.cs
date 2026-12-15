@@ -6,6 +6,7 @@ using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using proyecto_programacion_web_1.Interfaces;
+using proyecto_programacion_web_1.ViewModels;
 
 namespace proyecto_programacion_web_1.Controllers;
 
@@ -22,6 +23,26 @@ public class ReportesController : Controller
         _ofertaRepository = ofertaRepository;
     }
 
+    [HttpGet]
+    public async Task<IActionResult> EstadisticasLinq(int diasAlerta = 25, decimal salarioTope = 5000m)
+    {
+        int? usuarioReclutadorId = User.IsInRole("Reclutador")
+            ? int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!)
+            : null;
+
+        var vm = new EstadisticasLinqViewModel
+        {
+            DiasAlerta = Math.Clamp(diasAlerta, 1, 365),
+            SalarioTope = Math.Max(0, salarioTope),
+            OfertasProximasACerrar = await _ofertaRepository.GetOfertasProximasACerrarAsync(diasAlerta, usuarioReclutadorId),
+            CatalogoProyectado = await _ofertaRepository.GetOfertasProyectadasAsync(salarioTope, usuarioReclutadorId),
+            ResumenPorCategoria = await _ofertaRepository.GetResumenPorCategoriaAsync(usuarioReclutadorId)
+        };
+
+        return View(vm);
+    }
+
+    [HttpGet]
     public async Task<IActionResult> PostulantesPdf(int ofertaId)
     {
         var oferta = await _ofertaRepository.GetConPostulantesAsync(ofertaId);
@@ -112,6 +133,7 @@ public class ReportesController : Controller
         return File(pdfBytes, "application/pdf", $"Postulantes_Oferta_{ofertaId}.pdf");
     }
 
+    [HttpGet]
     public async Task<IActionResult> MetricasExcel()
     {
         int? usuarioReclutadorId = User.IsInRole("Reclutador")

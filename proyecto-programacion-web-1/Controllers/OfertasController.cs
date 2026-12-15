@@ -9,9 +9,6 @@ using proyecto_programacion_web_1.ViewModels;
 
 namespace proyecto_programacion_web_1.Controllers;
 
-/// <summary>
-/// Gestión de ofertas laborales para empresas reclutadoras/administradores mediante repositorios.
-/// </summary>
 public class OfertasController : Controller
 {
     private readonly IOfertaRepository _ofertaRepository;
@@ -35,6 +32,7 @@ public class OfertasController : Controller
     }
 
     [AllowAnonymous]
+    [HttpGet]
     public async Task<IActionResult> Detalle(int id)
     {
         var oferta = await _ofertaRepository.GetByIdDetalleAsync(id);
@@ -55,6 +53,7 @@ public class OfertasController : Controller
     }
 
     [Authorize(Roles = "Administrador,Reclutador")]
+    [HttpGet]
     public async Task<IActionResult> Index()
     {
         int? usuarioReclutadorId = User.IsInRole("Reclutador")
@@ -66,6 +65,7 @@ public class OfertasController : Controller
     }
 
     [Authorize(Roles = "Administrador,Reclutador")]
+    [HttpGet]
     public async Task<IActionResult> Create()
     {
         await CargarCombosAsync();
@@ -139,6 +139,7 @@ public class OfertasController : Controller
     }
 
     [Authorize(Roles = "Administrador,Reclutador")]
+    [HttpGet]
     public async Task<IActionResult> Edit(int id)
     {
         var oferta = await _ofertaRepository.GetByIdConEmpresaAsync(id);

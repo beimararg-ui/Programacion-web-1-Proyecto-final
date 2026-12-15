@@ -20,6 +20,7 @@ public class EmpresasController : Controller
     }
 
     [Authorize(Roles = "Administrador")]
+    [HttpGet]
     public async Task<IActionResult> Index()
     {
         var empresas = await _empresaRepository.GetAllConDetallesAsync();

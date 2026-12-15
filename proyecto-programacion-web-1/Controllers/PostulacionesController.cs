@@ -74,6 +74,7 @@ public class PostulacionesController : Controller
     }
 
     [Authorize(Roles = "Postulante")]
+    [HttpGet]
     public async Task<IActionResult> MisPostulaciones()
     {
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -82,6 +83,7 @@ public class PostulacionesController : Controller
     }
 
     [Authorize(Roles = "Administrador,Reclutador")]
+    [HttpGet]
     public async Task<IActionResult> PorOferta(int ofertaId)
     {
         var oferta = await _ofertaRepository.GetConPostulantesAsync(ofertaId);
