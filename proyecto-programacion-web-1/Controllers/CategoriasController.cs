@@ -6,9 +6,6 @@ using proyecto_programacion_web_1.ViewModels;
 
 namespace proyecto_programacion_web_1.Controllers;
 
-/// <summary>
-/// CRUD de categorías profesionales blindado con CategoriaFormViewModel contra ataques Over-posting.
-/// </summary>
 [Authorize(Roles = "Administrador")]
 public class CategoriasController : Controller
 {
