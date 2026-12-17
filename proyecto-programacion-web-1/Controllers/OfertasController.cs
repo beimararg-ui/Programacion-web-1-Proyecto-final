@@ -60,8 +60,22 @@ public class OfertasController : Controller
             ? int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!)
             : null;
 
-        var ofertas = await _ofertaRepository.GetParaGestionAsync(usuarioReclutadorId);
-        return View(ofertas);
+        var ofertas = (await _ofertaRepository.GetParaGestionAsync(usuarioReclutadorId)).ToList();
+        var vigentes = ofertas.Count(o => o.EstaVigente);
+        var totalPostulaciones = ofertas.Sum(o => o.Postulaciones.Count);
+
+        var vm = new OfertasGestionViewModel
+        {
+            Ofertas = ofertas,
+            Resumen =
+            [
+                new ResumenBoxViewModel { Titulo = "Total Vacantes", Valor = ofertas.Count.ToString(), Subtitulo = "Publicadas en el sistema", ColorClase = "primary" },
+                new ResumenBoxViewModel { Titulo = "Vacantes Vigentes", Valor = vigentes.ToString(), Subtitulo = "Abiertas a postulación", ColorClase = "success" },
+                new ResumenBoxViewModel { Titulo = "Postulaciones Recibidas", Valor = totalPostulaciones.ToString(), Subtitulo = "Candidatos en seguimiento", ColorClase = "info" }
+            ]
+        };
+
+        return View(vm);
     }
 
     [Authorize(Roles = "Administrador,Reclutador")]

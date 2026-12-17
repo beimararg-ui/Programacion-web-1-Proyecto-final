@@ -11,6 +11,7 @@ public class BolsaEmpleoViewModel
     public int TotalOfertasVigentes { get; set; }
     public int TotalEmpresas { get; set; }
     public int TotalPostulaciones { get; set; }
+    public List<ResumenBoxViewModel> Resumen { get; set; } = new();
     public List<Oferta> Ofertas { get; set; } = new();
     public HashSet<int> OfertasPostuladasIds { get; set; } = new();
 }

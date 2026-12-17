@@ -2,12 +2,12 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using proyecto_programacion_web_1.Interfaces;
-using proyecto_programacion_web_1.Models;
+using proyecto_programacion_web_1.ViewModels;
 
 namespace proyecto_programacion_web_1.Controllers;
 
 /// <summary>
-/// Gestión y auditoría de empresas reclutadoras desacoplada mediante IEmpresaRepository.
+/// Gestión y auditoría de empresas reclutadoras desacoplada mediante IEmpresaRepository y ViewModels.
 /// </summary>
 [Authorize]
 public class EmpresasController : Controller
@@ -66,27 +66,36 @@ public class EmpresasController : Controller
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var empresa = await _empresaRepository.GetByUsuarioIdAsync(userId);
         if (empresa is null) return NotFound();
-        return View(empresa);
+
+        return View(new EmpresaPerfilViewModel
+        {
+            RazonSocial = empresa.RazonSocial,
+            Nit = empresa.Nit,
+            Sector = empresa.Sector,
+            Telefono = empresa.Telefono,
+            Direccion = empresa.Direccion,
+            Descripcion = empresa.Descripcion
+        });
     }
 
     [Authorize(Roles = "Reclutador")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> MiEmpresa(Empresa model)
+    public async Task<IActionResult> MiEmpresa(EmpresaPerfilViewModel vm)
     {
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var empresa = await _empresaRepository.GetByUsuarioIdAsync(userId);
         if (empresa is null) return NotFound();
 
-        ModelState.Remove(nameof(Empresa.UsuarioId));
-        if (!ModelState.IsValid) return View(model);
+        if (!ModelState.IsValid) return View(vm);
 
-        empresa.RazonSocial = model.RazonSocial.Trim();
-        empresa.Nit = model.Nit?.Trim();
-        empresa.Sector = model.Sector.Trim();
-        empresa.Telefono = model.Telefono?.Trim();
-        empresa.Direccion = model.Direccion?.Trim();
-        empresa.Descripcion = model.Descripcion?.Trim();
+        // Mapeo explícito: campos sensibles (Verificada, Activo, UsuarioId) nunca son modificables por el formulario
+        empresa.RazonSocial = vm.RazonSocial.Trim();
+        empresa.Nit = vm.Nit?.Trim();
+        empresa.Sector = vm.Sector.Trim();
+        empresa.Telefono = vm.Telefono?.Trim();
+        empresa.Direccion = vm.Direccion?.Trim();
+        empresa.Descripcion = vm.Descripcion?.Trim();
 
         _empresaRepository.Update(empresa);
         await _empresaRepository.SaveChangesAsync();

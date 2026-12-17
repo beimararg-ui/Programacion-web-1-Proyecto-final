@@ -44,6 +44,12 @@ public class HomeController : Controller
             vm.TotalOfertasVigentes = vm.Ofertas.Count;
             vm.TotalEmpresas = await _empresaRepository.CountActivasAsync();
             vm.TotalPostulaciones = await _postulacionRepository.CountTotalAsync();
+            vm.Resumen =
+            [
+                new ResumenBoxViewModel { Titulo = "Vacantes Vigentes", Valor = vm.TotalOfertasVigentes.ToString(), Subtitulo = "Empleos activos en Tarija", ColorClase = "primary" },
+                new ResumenBoxViewModel { Titulo = "Empresas Verificadas", Valor = vm.TotalEmpresas.ToString(), Subtitulo = "Reclutadores registrados", ColorClase = "success" },
+                new ResumenBoxViewModel { Titulo = "Postulaciones", Valor = vm.TotalPostulaciones.ToString(), Subtitulo = "Procesos en curso", ColorClase = "info" }
+            ];
 
             if (User.Identity?.IsAuthenticated == true && User.IsInRole("Postulante") &&
                 int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))

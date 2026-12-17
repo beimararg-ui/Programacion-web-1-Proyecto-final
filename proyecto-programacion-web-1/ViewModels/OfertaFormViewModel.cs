@@ -2,9 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace proyecto_programacion_web_1.ViewModels;
 
-/// <summary>
-/// Formulario de creación/edición de oferta laboral con habilidades requeridas.
-/// </summary>
 public class OfertaFormViewModel
 {
     public int Id { get; set; }
@@ -13,37 +10,40 @@ public class OfertaFormViewModel
     public int EmpresaId { get; set; }
 
     [Required(ErrorMessage = "Seleccione una categoría.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Seleccione una categoría válida.")]
     [Display(Name = "Categoría Profesional")]
     public int CategoriaId { get; set; }
 
     [Required(ErrorMessage = "El título del puesto es obligatorio.")]
-    [StringLength(140)]
+    [StringLength(140, MinimumLength = 3, ErrorMessage = "El título debe tener entre 3 y 140 caracteres.")]
     [Display(Name = "Título del Puesto")]
     public string Titulo { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "La descripción es obligatoria.")]
-    [StringLength(1500)]
+    [StringLength(1500, MinimumLength = 10, ErrorMessage = "La descripción debe tener al menos 10 caracteres.")]
     [Display(Name = "Descripción y Responsabilidades")]
     public string Descripcion { get; set; } = string.Empty;
 
-    [Required]
+    [Required(ErrorMessage = "Seleccione una modalidad.")]
     [Display(Name = "Modalidad")]
     public string Modalidad { get; set; } = "Presencial";
 
     [Required(ErrorMessage = "La ubicación es obligatoria.")]
-    [StringLength(100)]
+    [StringLength(100, MinimumLength = 3, ErrorMessage = "La ubicación debe tener entre 3 y 100 caracteres.")]
     [Display(Name = "Ubicación")]
     public string Ubicacion { get; set; } = "Tarija - Cercado";
 
-    [Range(0, 100000)]
+    [Required(ErrorMessage = "El salario mínimo es obligatorio.")]
+    [Range(0.01, 100000, ErrorMessage = "El salario mínimo debe ser un valor positivo (Bs.).")]
     [Display(Name = "Salario Mínimo (Bs.)")]
     public decimal SalarioMin { get; set; }
 
-    [Range(0, 100000)]
+    [Required(ErrorMessage = "El salario máximo es obligatorio.")]
+    [Range(0.01, 100000, ErrorMessage = "El salario máximo debe ser un valor positivo (Bs.).")]
     [Display(Name = "Salario Máximo (Bs.)")]
     public decimal SalarioMax { get; set; }
 
-    [Range(0, 30)]
+    [Range(0, 30, ErrorMessage = "La experiencia mínima debe estar entre 0 y 30 años.")]
     [Display(Name = "Experiencia Mínima (años)")]
     public int ExperienciaMinimaAnios { get; set; }
 

@@ -38,9 +38,7 @@
                         </span>
                     </td>
                     <td>
-                        <span class="badge @(e.Activo ? "bg-success" : "bg-secondary")">
-                            @(e.Activo ? "Activa" : "Inactiva")
-                        </span>
+                        <partial name="_EstadoBadge" model="e.Activo" view-data='@(new ViewDataDictionary(ViewData) { ["TextoActivo"] = "Activa", ["TextoInactivo"] = "Inactiva" })' />
                     </td>
                     <td class="text-end">
                         <form asp-action="ToggleVerificada" asp-route-id="@e.Id" method="post" class="d-inline">
