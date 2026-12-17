@@ -1,0 +1,149 @@
+@model proyecto_programacion_web_1.ViewModels.EstadisticasLinqViewModel
+@{
+    ViewData["Title"] = "Estadísticas y Consultas LINQ";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2 class="mb-0">Reportes y Consultas LINQ to Entities</h2>
+        <small class="text-muted">Filtrado, Proyección con Include y Agrupación sobre ofertas en PostgreSQL</small>
+    </div>
+    <a asp-action="MetricasExcel" class="btn btn-outline-success">Exportar Excel</a>
+</div>
+
+<form method="get" class="card shadow-sm border-0 mb-4">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Días límite de cierre (Alerta LINQ A)</label>
+            <input type="number" name="diasAlerta" value="@Model.DiasAlerta" min="1" max="365" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Salario máximo tope Bs. (Proyección LINQ B)</label>
+            <input type="number" name="salarioTope" value="@Model.SalarioTope" min="0" step="100" class="form-control" />
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary flex-grow-1">Ejecutar Consultas</button>
+            <a asp-action="EstadisticasLinq" class="btn btn-outline-secondary">Restablecer</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-bold text-primary">
+                A. Filtrado (Where + OrderBy): Vacantes próximas a cerrar (&le; @Model.DiasAlerta días)
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Vacante</th>
+                            <th>Cierre</th>
+                            <th class="text-center">Días</th>
+                            <th class="text-end">Salario Máx.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @if (!Model.OfertasProximasACerrar.Any())
+                    {
+                        <tr><td colspan="4" class="text-center text-muted py-3">Sin vacantes dentro del umbral.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var o in Model.OfertasProximasACerrar)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@o.Titulo</td>
+                                <td>@o.FechaExpiracion.ToString("dd/MM/yyyy")</td>
+                                <td class="text-center">
+                                    <span class="badge @(o.DiasRestantes <= 10 ? "bg-danger" : "bg-warning text-dark")">@o.DiasRestantes d</span>
+                                </td>
+                                <td class="text-end">Bs. @o.SalarioMax.ToString("N2")</td>
+                            </tr>
+                        }
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-bold text-primary">
+                B. Proyección con Include (Select): Salario &le; Bs. @Model.SalarioTope.ToString("N0")
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Vacante</th>
+                            <th>Empresa</th>
+                            <th>Categoría</th>
+                            <th class="text-end">Salario Máx.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @if (!Model.CatalogoProyectado.Any())
+                    {
+                        <tr><td colspan="4" class="text-center text-muted py-3">Sin ofertas bajo ese tope salarial.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var o in Model.CatalogoProyectado)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@o.Titulo</td>
+                                <td>@o.Empresa</td>
+                                <td><span class="badge bg-info text-dark">@o.Categoria</span></td>
+                                <td class="text-end">Bs. @o.SalarioMax.ToString("N2")</td>
+                            </tr>
+                        }
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white fw-bold text-primary">
+                C. Agrupación y Valuación (GroupBy + Count + Sum + Average): Resumen por Categoría
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Categoría</th>
+                            <th class="text-center">Total Ofertas</th>
+                            <th class="text-center">Total Postulaciones</th>
+                            <th class="text-end">Promedio Salario Máx.</th>
+                            <th class="text-end">Suma Salarial Ofertada</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @if (!Model.ResumenPorCategoria.Any())
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-3">No hay ofertas activas registradas.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var r in Model.ResumenPorCategoria)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@r.Categoria</td>
+                                <td class="text-center"><span class="badge bg-primary">@r.TotalOfertas</span></td>
+                                <td class="text-center"><span class="badge bg-secondary">@r.TotalPostulaciones</span></td>
+                                <td class="text-end">Bs. @r.PromedioSalarioMax.ToString("N2")</td>
+                                <td class="text-end fw-bold">Bs. @r.SumaSalariosMax.ToString("N2")</td>
+                            </tr>
+                        }
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

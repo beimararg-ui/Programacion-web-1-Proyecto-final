@@ -1,0 +1,9 @@
+@model bool
+@{
+    var textoActivo = ViewData["TextoActivo"] as string ?? "Activo";
+    var textoInactivo = ViewData["TextoInactivo"] as string ?? "Inactivo";
+}
+
+<span class="badge @(Model ? "bg-success" : "bg-secondary")">
+    @(Model ? textoActivo : textoInactivo)
+</span>

@@ -1,0 +1,14 @@
+@model proyecto_programacion_web_1.ViewModels.ResumenBoxViewModel
+
+<div class="col-12 col-sm-6 col-md-4">
+    <div class="card shadow-sm border-0 border-start border-4 border-@Model.ColorClase h-100">
+        <div class="card-body py-3">
+            <div class="text-muted small fw-semibold text-uppercase">@Model.Titulo</div>
+            <div class="fs-2 fw-bold text-@Model.ColorClase my-1">@Model.Valor</div>
+            @if (!string.IsNullOrWhiteSpace(Model.Subtitulo))
+            {
+                <div class="small text-muted">@Model.Subtitulo</div>
+            }
+        </div>
+    </div>
+</div>
