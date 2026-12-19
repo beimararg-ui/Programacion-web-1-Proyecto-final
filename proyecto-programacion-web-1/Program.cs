@@ -1,8 +1,9 @@
-using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using QuestPDF.Infrastructure;
 using proyecto_programacion_web_1.Data;
 using proyecto_programacion_web_1.Interfaces;
+using proyecto_programacion_web_1.Models;
 using proyecto_programacion_web_1.Repositories;
 
 QuestPDF.Settings.License = LicenseType.Community;
@@ -24,19 +25,54 @@ builder.Services.AddScoped<IPostulanteRepository, PostulanteRepository>();
 builder.Services.AddScoped<IPostulacionRepository, PostulacionRepository>();
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
+// 1. Agregar Servicios de ASP.NET Core Identity (políticas de seguridad y roles)
+builder.Services.AddIdentity<Usuario, IdentityRole<int>>(options =>
     {
-        options.LoginPath = "/Cuenta/Login";
-        options.AccessDeniedPath = "/Cuenta/AccesoDenegado";
-        options.ExpireTimeSpan = TimeSpan.FromHours(8);
-        options.SlidingExpiration = true;
-    });
+        options.SignIn.RequireConfirmedAccount = false;
+        options.Password.RequireDigit = true;
+        options.Password.RequiredLength = 8;
+        options.Password.RequireNonAlphanumeric = false;
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddDefaultTokenProviders();
+
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Cuenta/Login";
+    options.AccessDeniedPath = "/Cuenta/AccesoDenegado";
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.SlidingExpiration = true;
+});
 
 builder.Services.AddAuthorization();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+
+// Aplicar migraciones pendientes y realizar Data Seeding de Roles (AspNetRoles)
+using (var scope = app.Services.CreateScope())
+{
+    try
+    {
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await context.Database.MigrateAsync();
+
+        var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<int>>>();
+        string[] roleNames = { "Admin", "Usuario", "Administrador", "Reclutador", "Postulante" };
+        foreach (var roleName in roleNames)
+        {
+            if (!await roleManager.RoleExistsAsync(roleName))
+            {
+                await roleManager.CreateAsync(new IdentityRole<int>(roleName));
+            }
+        }
+    }
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning(ex, "No se pudo migrar o sembrar los roles de Identity al arrancar.");
+    }
+}
 
 await DbInitializer.InitializeAsync(app.Services, app.Logger);
 
@@ -49,8 +85,9 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
-app.UseAuthentication();
-app.UseAuthorization();
+// 2. En el Pipeline (ORDEN CRÍTICO)
+app.UseAuthentication(); // ¿Quién eres?
+app.UseAuthorization();  // ¿Qué puedes hacer?
 
 app.MapStaticAssets();
 

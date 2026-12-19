@@ -1,6 +1,4 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -11,20 +9,26 @@ using proyecto_programacion_web_1.ViewModels;
 namespace proyecto_programacion_web_1.Controllers;
 
 /// <summary>
-/// Controlador de autenticación por cookies, registro de postulantes/empresas y cierre de sesión.
+/// Controlador de autenticación con ASP.NET Core Identity (UserManager, SignInManager y RoleManager).
 /// </summary>
 public class CuentaController : Controller
 {
-    private readonly IUsuarioRepository _usuarioRepository;
+    private readonly UserManager<Usuario> _userManager;
+    private readonly SignInManager<Usuario> _signInManager;
+    private readonly RoleManager<IdentityRole<int>> _roleManager;
     private readonly IEmpresaRepository _empresaRepository;
     private readonly IPostulanteRepository _postulanteRepository;
 
     public CuentaController(
-        IUsuarioRepository usuarioRepository,
+        UserManager<Usuario> userManager,
+        SignInManager<Usuario> signInManager,
+        RoleManager<IdentityRole<int>> roleManager,
         IEmpresaRepository empresaRepository,
         IPostulanteRepository postulanteRepository)
     {
-        _usuarioRepository = usuarioRepository;
+        _userManager = userManager;
+        _signInManager = signInManager;
+        _roleManager = roleManager;
         _empresaRepository = empresaRepository;
         _postulanteRepository = postulanteRepository;
     }
@@ -55,7 +59,7 @@ public class CuentaController : Controller
         Usuario? usuario;
         try
         {
-            usuario = await _usuarioRepository.GetByEmailConRolAsync(emailNormalizado);
+            usuario = await _userManager.FindByEmailAsync(emailNormalizado);
         }
         catch (Exception)
         {
@@ -64,21 +68,23 @@ public class CuentaController : Controller
             return View(model);
         }
 
-        if (usuario is null || !usuario.Activo || usuario.Rol is null)
+        if (usuario is null || !usuario.Activo)
         {
             ModelState.AddModelError(string.Empty, "Credenciales inválidas o cuenta inactiva.");
             return View(model);
         }
 
-        var hasher = new PasswordHasher<Usuario>();
-        var verificacion = hasher.VerifyHashedPassword(usuario, usuario.PasswordHash, model.Password);
-        if (verificacion == PasswordVerificationResult.Failed)
+        var verificacion = await _signInManager.CheckPasswordSignInAsync(usuario, model.Password, lockoutOnFailure: false);
+        if (!verificacion.Succeeded)
         {
             ModelState.AddModelError(string.Empty, "Credenciales inválidas o cuenta inactiva.");
             return View(model);
         }
 
-        await IniciarSesionCookieAsync(usuario, usuario.Rol.Nombre, model.Recordarme);
+        await _signInManager.SignInWithClaimsAsync(
+            usuario,
+            isPersistent: model.Recordarme,
+            additionalClaims: new[] { new Claim("NombreCompleto", usuario.NombreCompleto) });
 
         if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
         {
@@ -121,32 +127,39 @@ public class CuentaController : Controller
         }
 
         var emailNormalizado = model.Email.Trim().ToLowerInvariant();
-        if (await _usuarioRepository.ExisteEmailAsync(emailNormalizado))
+        if (await _userManager.FindByEmailAsync(emailNormalizado) is not null)
         {
             ModelState.AddModelError(nameof(model.Email), "Ya existe una cuenta registrada con ese correo.");
             return View(model);
         }
 
-        var rol = await _usuarioRepository.GetRolPorNombreAsync(model.TipoCuenta);
-        if (rol is null)
+        if (!await _roleManager.RoleExistsAsync(model.TipoCuenta))
         {
             ModelState.AddModelError(string.Empty, "Los roles del sistema aún no están inicializados.");
             return View(model);
         }
 
-        var hasher = new PasswordHasher<Usuario>();
         var usuario = new Usuario
         {
             NombreCompleto = model.NombreCompleto.Trim(),
+            UserName = emailNormalizado,
             Email = emailNormalizado,
-            RolId = rol.Id,
+            EmailConfirmed = true,
             Activo = true,
             FechaCreacion = DateTime.UtcNow
         };
-        usuario.PasswordHash = hasher.HashPassword(usuario, model.Password);
 
-        await _usuarioRepository.AddAsync(usuario);
-        await _usuarioRepository.SaveChangesAsync();
+        var resultado = await _userManager.CreateAsync(usuario, model.Password);
+        if (!resultado.Succeeded)
+        {
+            foreach (var error in resultado.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error.Description);
+            }
+            return View(model);
+        }
+
+        await _userManager.AddToRoleAsync(usuario, model.TipoCuenta);
 
         if (model.TipoCuenta == "Reclutador")
         {
@@ -172,7 +185,10 @@ public class CuentaController : Controller
             await _postulanteRepository.SaveChangesAsync();
         }
 
-        await IniciarSesionCookieAsync(usuario, rol.Nombre, isPersistent: false);
+        await _signInManager.SignInWithClaimsAsync(
+            usuario,
+            isPersistent: false,
+            additionalClaims: new[] { new Claim("NombreCompleto", usuario.NombreCompleto) });
 
         TempData["Success"] = "¡Cuenta creada! Bienvenido a TarijaEmplea.";
         return RedirectToAction("Index", "Home");
@@ -183,28 +199,11 @@ public class CuentaController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await _signInManager.SignOutAsync();
         return RedirectToAction(nameof(Login));
     }
 
     [AllowAnonymous]
     [HttpGet]
     public IActionResult AccesoDenegado() => View();
-
-    private async Task IniciarSesionCookieAsync(Usuario usuario, string nombreRol, bool isPersistent)
-    {
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
-            new(ClaimTypes.Name, usuario.NombreCompleto),
-            new(ClaimTypes.Email, usuario.Email),
-            new(ClaimTypes.Role, nombreRol)
-        };
-
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-        await HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(identity),
-            new AuthenticationProperties { IsPersistent = isPersistent });
-    }
 }

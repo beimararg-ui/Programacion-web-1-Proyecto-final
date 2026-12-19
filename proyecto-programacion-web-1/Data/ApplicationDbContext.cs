@@ -1,20 +1,20 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using proyecto_programacion_web_1.Models;
 
 namespace proyecto_programacion_web_1.Data;
 
 /// <summary>
-/// Contexto de Entity Framework Core para la plataforma TarijaEmplea en PostgreSQL.
+/// Contexto de Entity Framework Core con ASP.NET Core Identity para la plataforma TarijaEmplea en PostgreSQL.
 /// </summary>
-public class ApplicationDbContext : DbContext
+public class ApplicationDbContext : IdentityDbContext<Usuario, IdentityRole<int>, int>
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
         : base(options)
     {
     }
 
-    public DbSet<Rol> Roles => Set<Rol>();
-    public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<Postulante> Postulantes => Set<Postulante>();
     public DbSet<Categoria> Categorias => Set<Categoria>();
@@ -26,18 +26,9 @@ public class ApplicationDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
-        modelBuilder.Entity<Rol>(entity =>
-        {
-            entity.HasIndex(r => r.Nombre).IsUnique();
-        });
-
         modelBuilder.Entity<Usuario>(entity =>
         {
-            entity.HasIndex(u => u.Email).IsUnique();
-            entity.HasOne(u => u.Rol)
-                .WithMany(r => r.Usuarios)
-                .HasForeignKey(u => u.RolId)
-                .OnDelete(DeleteBehavior.Restrict);
+            entity.Property(u => u.NombreCompleto).HasMaxLength(120);
         });
 
         modelBuilder.Entity<Empresa>(entity =>
@@ -114,12 +105,6 @@ public class ApplicationDbContext : DbContext
         }
 
         // Data Seeding con Fluent API (HasData) para catálogos base
-        modelBuilder.Entity<Rol>().HasData(
-            new Rol { Id = 1, Nombre = "Administrador", Descripcion = "Audita empresas, categorías, usuarios y métricas globales." },
-            new Rol { Id = 2, Nombre = "Reclutador", Descripcion = "Publica vacantes laborales, gestiona postulantes y exporta reportes." },
-            new Rol { Id = 3, Nombre = "Postulante", Descripcion = "Administra su perfil, hoja de vida en PDF y postulaciones." }
-        );
-
         modelBuilder.Entity<Categoria>().HasData(
             new Categoria { Id = 1, Nombre = "Tecnología y Sistemas", Descripcion = "Desarrollo de software, soporte técnico, redes y análisis de datos.", Activo = true },
             new Categoria { Id = 2, Nombre = "Administración y Finanzas", Descripcion = "Contabilidad, administración de empresas, caja y auditoría.", Activo = true },

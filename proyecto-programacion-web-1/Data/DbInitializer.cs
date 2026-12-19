@@ -16,68 +16,49 @@ public static class DbInitializer
         {
             using var scope = serviceProvider.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
+            var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<int>>>();
 
             await context.Database.MigrateAsync();
 
-            if (!await context.Roles.AnyAsync())
+            string[] rolesBase = { "Admin", "Usuario", "Administrador", "Reclutador", "Postulante" };
+            foreach (var roleName in rolesBase)
             {
-                context.Roles.AddRange(
-                    new Rol { Nombre = "Administrador", Descripcion = "Audita empresas, categorías, usuarios y métricas globales." },
-                    new Rol { Nombre = "Reclutador", Descripcion = "Publica vacantes laborales, gestiona postulantes y exporta reportes." },
-                    new Rol { Nombre = "Postulante", Descripcion = "Administra su perfil, hoja de vida en PDF y postulaciones." }
-                );
-                await context.SaveChangesAsync();
+                if (!await roleManager.RoleExistsAsync(roleName))
+                {
+                    await roleManager.CreateAsync(new IdentityRole<int>(roleName));
+                }
             }
 
-            if (!await context.Usuarios.AnyAsync())
+            if (!await context.Users.AnyAsync())
             {
-                var rolAdmin = await context.Roles.FirstAsync(r => r.Nombre == "Administrador");
-                var rolReclutador = await context.Roles.FirstAsync(r => r.Nombre == "Reclutador");
-                var rolPostulante = await context.Roles.FirstAsync(r => r.Nombre == "Postulante");
-                var hasher = new PasswordHasher<Usuario>();
-
-                var admin = new Usuario
+                async Task<Usuario> CrearUsuarioSemillaAsync(string nombre, string email, string password, string rol)
                 {
-                    NombreCompleto = "Beimar Eliam Flores Quispia",
-                    Email = "admin@tarijaemplea.bo",
-                    RolId = rolAdmin.Id,
-                    Activo = true,
-                    FechaCreacion = DateTime.UtcNow
-                };
-                admin.PasswordHash = hasher.HashPassword(admin, "Admin123!");
+                    var usuario = new Usuario
+                    {
+                        NombreCompleto = nombre,
+                        UserName = email,
+                        Email = email,
+                        EmailConfirmed = true,
+                        Activo = true,
+                        FechaCreacion = DateTime.UtcNow
+                    };
 
-                var reclutador1 = new Usuario
-                {
-                    NombreCompleto = "Lucía Méndez (RR.HH.)",
-                    Email = "empresa@tarijaemplea.bo",
-                    RolId = rolReclutador.Id,
-                    Activo = true,
-                    FechaCreacion = DateTime.UtcNow
-                };
-                reclutador1.PasswordHash = hasher.HashPassword(reclutador1, "Empresa123!");
+                    var resultado = await userManager.CreateAsync(usuario, password);
+                    if (!resultado.Succeeded)
+                    {
+                        var errores = string.Join("; ", resultado.Errors.Select(e => e.Description));
+                        throw new InvalidOperationException($"No se pudo crear el usuario semilla {email}: {errores}");
+                    }
 
-                var reclutador2 = new Usuario
-                {
-                    NombreCompleto = "Carlos Aparicio",
-                    Email = "bodegas@tarijaemplea.bo",
-                    RolId = rolReclutador.Id,
-                    Activo = true,
-                    FechaCreacion = DateTime.UtcNow
-                };
-                reclutador2.PasswordHash = hasher.HashPassword(reclutador2, "Empresa123!");
+                    await userManager.AddToRoleAsync(usuario, rol);
+                    return usuario;
+                }
 
-                var postulante1 = new Usuario
-                {
-                    NombreCompleto = "Camila Ortega Rojas",
-                    Email = "postulante@tarijaemplea.bo",
-                    RolId = rolPostulante.Id,
-                    Activo = true,
-                    FechaCreacion = DateTime.UtcNow
-                };
-                postulante1.PasswordHash = hasher.HashPassword(postulante1, "Postulante123!");
-
-                context.Usuarios.AddRange(admin, reclutador1, reclutador2, postulante1);
-                await context.SaveChangesAsync();
+                await CrearUsuarioSemillaAsync("Beimar Eliam Flores Quispia", "admin@tarijaemplea.bo", "Admin123!", "Administrador");
+                var reclutador1 = await CrearUsuarioSemillaAsync("Lucía Méndez (RR.HH.)", "empresa@tarijaemplea.bo", "Empresa123!", "Reclutador");
+                var reclutador2 = await CrearUsuarioSemillaAsync("Carlos Aparicio", "bodegas@tarijaemplea.bo", "Empresa123!", "Reclutador");
+                var postulante1 = await CrearUsuarioSemillaAsync("Camila Ortega Rojas", "postulante@tarijaemplea.bo", "Postulante123!", "Postulante");
 
                 var emp1 = new Empresa
                 {

@@ -75,7 +75,7 @@
                     @if (User.Identity?.IsAuthenticated == true)
                     {
                         <span class="small me-2">
-                            <strong>@User.Identity.Name</strong>
+                            <strong>@(User.FindFirst("NombreCompleto")?.Value ?? User.Identity.Name)</strong>
                             <span class="badge bg-light text-dark ms-1">@User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value</span>
                         </span>
                         <form asp-controller="Cuenta" asp-action="Logout" method="post" class="d-inline">

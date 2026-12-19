@@ -20,7 +20,8 @@ public class RegistroViewModel
 
     [Required(ErrorMessage = "La contraseña es obligatoria.")]
     [DataType(DataType.Password)]
-    [StringLength(100, MinimumLength = 6, ErrorMessage = "Mínimo 6 caracteres.")]
+    [StringLength(100, MinimumLength = 8, ErrorMessage = "La contraseña debe tener al menos 8 caracteres.")]
+    [RegularExpression(@"^(?=.*\d).+$", ErrorMessage = "La contraseña debe incluir al menos un número.")]
     [Display(Name = "Contraseña")]
     public string Password { get; set; } = string.Empty;
 

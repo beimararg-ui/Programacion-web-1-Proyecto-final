@@ -1,4 +1,4 @@
-@model IEnumerable<proyecto_programacion_web_1.Models.Usuario>
+@model IEnumerable<proyecto_programacion_web_1.ViewModels.UsuarioListadoViewModel>
 @{
     ViewData["Title"] = "Usuarios";
 }
@@ -29,7 +29,7 @@
                 <tr>
                     <td class="fw-semibold">@u.NombreCompleto</td>
                     <td>@u.Email</td>
-                    <td><span class="badge bg-info text-dark">@u.Rol?.Nombre</span></td>
+                    <td><span class="badge bg-info text-dark">@u.Rol</span></td>
                     <td>@u.FechaCreacion.ToLocalTime().ToString("dd/MM/yyyy")</td>
                     <td>
                         <partial name="_EstadoBadge" model="u.Activo" />
